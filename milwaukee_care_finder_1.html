@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milwaukee Care Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0F1F3D; --amber: #F5A623; --white: #FFFFFF;
+    --chalk: #F0F3F8; --call: #D93A0B; --muted: #6B7A99;
+    --border: #DDE3EF; --green: #1A7A4A;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--chalk); color: var(--navy); min-height: 100vh; }
+
+  /* LANG TOGGLE */
+  .lang-bar { background: #0a1628; padding: 8px 20px; display: flex; justify-content: flex-end; }
+  .lang-btn { background: none; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 100px; color: rgba(255,255,255,0.7); font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; padding: 5px 14px; cursor: pointer; letter-spacing: 0.5px; transition: all 0.18s; }
+  .lang-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .lang-btn.active { background: var(--amber); border-color: var(--amber); color: var(--navy); }
+
+  .hero { background: var(--navy); color: var(--white); padding: 40px 20px 36px; text-align: center; }
+  .hero-eyebrow { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+  .hero h1 { font-family: 'Barlow Condensed', sans-serif; font-size: clamp(36px, 8vw, 58px); font-weight: 800; line-height: 1.05; letter-spacing: -0.5px; margin-bottom: 16px; }
+  .hero h1 span { color: var(--amber); }
+  .hero-sub { font-size: 16px; color: rgba(255,255,255,0.72); max-width: 440px; margin: 0 auto; line-height: 1.55; }
+  .filter-section { background: var(--navy); padding: 0 20px 32px; }
+  .filter-label { font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.45); text-align: center; margin-bottom: 12px; }
+  .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; margin: 0 auto; }
+  .pill { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); border: 1.5px solid rgba(255,255,255,0.15); border-radius: 100px; padding: 9px 18px; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.18s ease; white-space: nowrap; }
+  .pill:hover { background: rgba(245,166,35,0.15); border-color: var(--amber); color: var(--white); }
+  .pill.active { background: var(--amber); border-color: var(--amber); color: var(--navy); font-weight: 700; }
+  .main { max-width: 720px; margin: 0 auto; padding: 28px 16px 60px; }
+  .results-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .results-count { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--navy); letter-spacing: 0.2px; }
+  .results-count span { color: var(--muted); font-weight: 600; font-size: 14px; font-family: 'Inter', sans-serif; }
+  .card { background: var(--white); border-radius: 14px; border: 1.5px solid var(--border); margin-bottom: 14px; overflow: hidden; transition: box-shadow 0.18s ease, border-color 0.18s ease; }
+  .card:hover { box-shadow: 0 6px 28px rgba(15,31,61,0.10); border-color: #B8C3D8; }
+  .card-top { padding: 20px 20px 0; }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .org-name { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; font-weight: 700; line-height: 1.15; color: var(--navy); flex: 1; }
+  .cost-badge { flex-shrink: 0; background: #E8F5EE; color: var(--green); border-radius: 6px; font-size: 11px; font-weight: 700; padding: 4px 9px; letter-spacing: 0.3px; text-transform: uppercase; white-space: nowrap; margin-top: 3px; }
+  .cost-badge.sliding { background: #EDF3FF; color: #2B5BD7; }
+  .cost-badge.low { background: #FFF4E0; color: #B06000; }
+  .clinic-link { display: inline-block; font-size: 12px; color: #2B5BD7; text-decoration: none; margin-bottom: 8px; }
+  .clinic-link:hover { text-decoration: underline; }
+  .card-address { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }
+  .tag { background: var(--chalk); color: #3A4A68; border-radius: 5px; font-size: 11.5px; font-weight: 500; padding: 4px 9px; border: 1px solid var(--border); position: relative; cursor: default; }
+  /* TOOLTIP */
+  .tag[data-tip] { border-bottom: 1.5px dashed #9aabcc; cursor: help; }
+  .tag[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a2d50; color: #fff; font-size: 11px; font-weight: 400; padding: 6px 10px; border-radius: 6px; white-space: normal; width: 200px; line-height: 1.4; z-index: 10; pointer-events: none; }
+  .tag[data-tip]:hover::before { content: ''; position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #1a2d50; z-index: 10; }
+  /* ENROLLMENT CALLOUT */
+  .enroll-callout { background: #EDF3FF; border-left: 3px solid #2B5BD7; margin: 0 20px 12px; padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 12.5px; color: #2B5BD7; font-weight: 500; }
+  /* HOURS ROW with open/closed status */
+  .hours-row { border-top: 1px solid var(--border); padding: 11px 20px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .hours-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .hours-dot.open { background: var(--green); }
+  .open-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #E8F5EE; color: var(--green); margin-left: 4px; }
+  .closed-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #fdeaea; color: #c0392b; margin-left: 4px; }
+  .call-section { background: var(--navy); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .call-label { font-size: 12px; color: rgba(255,255,255,0.55); font-weight: 500; letter-spacing: 0.3px; }
+  .call-number { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--white); letter-spacing: 0.5px; }
+  .call-btn { display: inline-flex; align-items: center; gap: 7px; background: var(--call); color: var(--white); text-decoration: none; border-radius: 8px; padding: 11px 20px; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.3px; transition: background 0.15s ease; white-space: nowrap; }
+  .call-btn:hover { background: #bf3209; }
+  .call-btn svg { flex-shrink: 0; }
+  .multi-phones { display: none; border-top: 1px solid rgba(255,255,255,0.10); padding: 0 20px 14px; background: var(--navy); }
+  .multi-phones.open { display: block; }
+  .phone-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap; gap: 8px; }
+  .phone-row:last-child { border-bottom: none; }
+  .phone-purpose { font-size: 13px; color: rgba(255,255,255,0.6); }
+  .phone-link { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--amber); text-decoration: none; }
+  .see-all-btn { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 12.5px; font-weight: 500; cursor: pointer; padding: 2px 0 0; text-decoration: underline; text-underline-offset: 3px; }
+  .card.hidden { display: none; }
+  .footer { text-align: center; font-size: 12.5px; color: var(--muted); padding: 0 16px 40px; line-height: 1.6; max-width: 520px; margin: 0 auto; }
+  .footer strong { color: var(--navy); }
+  .no-results { text-align: center; padding: 48px 20px; display: none; }
+  .no-results.visible { display: block; }
+  .no-results h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 8px; color: var(--navy); }
+  .no-results p { font-size: 14px; color: var(--muted); }
+  @media (max-width: 480px) { .call-section { flex-direction: column; align-items: flex-start; } .call-btn { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+
+<!-- LANGUAGE BAR -->
+<div class="lang-bar">
+  <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+  &nbsp;
+  <button class="lang-btn" id="btn-es" onclick="setLang('es')">ES</button>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow" data-i18n="eyebrow">Milwaukee &middot; Free &amp; Low-Cost Care</div>
+  <h1><span data-i18n="h1a">Need care?</span><br><span style="color:var(--amber)" data-i18n="h1b">Can't pay?</span><br><span data-i18n="h1c">You have options.</span></h1>
+  <p class="hero-sub" data-i18n="sub">Every clinic here serves patients who are uninsured or can't afford care. No runaround.</p>
+</div>
+
+<!-- FILTERS -->
+<div class="filter-section">
+  <div class="filter-label" data-i18n="filterLabel">What do you need?</div>
+  <div class="filter-pills">
+    <button class="pill active" data-filter="all" data-i18n="fAll">Show all</button>
+    <button class="pill" data-filter="sick" data-i18n="fSick">I'm sick right now</button>
+    <button class="pill" data-filter="mental" data-i18n="fMental">Mental health</button>
+    <button class="pill" data-filter="dental" data-i18n="fDental">Dental</button>
+    <button class="pill" data-filter="pregnancy" data-i18n="fPreg">Pregnancy</button>
+    <button class="pill" data-filter="kids" data-i18n="fKids">My child needs care</button>
+    <button class="pill" data-filter="vision" data-i18n="fVision">Vision / Eye care</button>
+    <button class="pill" data-filter="hiv" data-i18n="fHiv">HIV / Sexual health</button>
+    <button class="pill" data-filter="pt" data-i18n="fPt">Physical therapy</button>
+    <button class="pill" data-filter="saturday" data-i18n="fSat">Open Saturdays</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="results-bar">
+    <div class="results-count" id="results-count">22 <span data-i18n="countLabel">clinics &amp; resources in Milwaukee</span></div>
+  </div>
+
+  <!-- ═══ CARD HELPER: ph = phone svg ═══ -->
+
+  <!-- 1. BREAD OF HEALING -->
+  <div class="card" data-tags="sick mental dental kids saturday vision"
+       data-hours='{"type":"multi","locs":[{"days":[1,2,4],"open":800,"close":1700},{"days":[1,4],"open":1230,"close":1700},{"days":[6],"open":900,"close":1200}]}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Bread of Healing Clinic</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="http://www.breadofhealingclinic.org" target="_blank" rel="noopener">breadofhealingclinic.org ↗</a>
+      <div class="card-address">3 locations &mdash; Cross Lutheran: 1821 N. 16th St. &bull; Eastbrook: 5353 N. Green Bay Ave. &bull; Traveler's Rest: 5975 N. 40th St.</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tVision">Vision</span>
+        <span class="tag" data-i18n="tMeds">Medications</span>
+        <span class="tag" data-i18n="tAges1865">Ages 18&ndash;65</span>
+        <span class="tag" data-tip-en="You must be uninsured to use this clinic" data-tip-es="Debe estar sin seguro para usar esta clínica" data-i18n="tUninsured">Uninsured only</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="breadHours">Mon&ndash;Fri various &bull; Eastbrook: 3rd Saturday 9am&ndash;noon &bull; Walk-ins for established patients</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="crossLutheran">Cross Lutheran</div><div class="call-number">(414) 272-2144</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="see-all-btn" onclick="togglePhones(this)" data-i18n="allLoc">+ All locations</button>
+        <a href="tel:4142722144" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+      </div>
+    </div>
+    <div class="multi-phones">
+      <div class="phone-row"><span class="phone-purpose" data-i18n="eastbrookAppt">Eastbrook (appointments)</span><a href="tel:4142285220" class="phone-link">(414) 228-5220 x107</a></div>
+      <div class="phone-row"><span class="phone-purpose" data-i18n="travelersRest">Traveler's Rest</span><a href="tel:4142163459" class="phone-link">(414) 216-3459</a></div>
+    </div>
+  </div>
+
+  <!-- 2. AURORA WALKER'S POINT -->
+  <div class="card" data-tags="sick mental kids pregnancy vision"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":800,"close":1700}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Aurora Walker's Point Community Clinic</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://www.aah.org/locations/walkers-point-community-clinic" target="_blank" rel="noopener">aah.org ↗</a>
+      <div class="card-address">130 W. Bruce St., Suite 200 &bull; Milwaukee (Southside)</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tUrgent">Urgent care</span>
+        <span class="tag" data-i18n="tPreventive">Preventive care</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tSpecialty">Specialty care</span>
+        <span class="tag" data-tip-en="Largest free clinic in Wisconsin" data-tip-es="La clínica gratuita más grande de Wisconsin" data-i18n="tLargest">Largest free clinic in WI</span>
+        <span class="tag" data-tip-en="You must be uninsured to use this clinic" data-tip-es="Debe estar sin seguro para usar esta clínica" data-i18n="tUninsured">Uninsured only</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="auroraHours">Mon&ndash;Fri 8am&ndash;5pm &bull; Same-day &amp; next-day appointments</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 384-1400</div></div>
+      <a href="tel:4143841400" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 3. SIXTEENTH STREET -->
+  <div class="card" data-tags="sick mental dental kids saturday pregnancy hiv"
+       data-hours='{"type":"simple","days":[1,2,3,4,5,6],"open":800,"close":2000}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Sixteenth Street Community Health Centers</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://sschc.org" target="_blank" rel="noopener">sschc.org ↗</a>
+      <div class="card-address">4 sites &mdash; Chavez: 1032 S. Cesar Chavez Dr. &bull; Layton: 4570 S. 27th St. &bull; Parkway: 2906 S. 20th St. &bull; Geriatric: 730 W. Washington Ave.</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tPrenatal">Prenatal</span>
+        <span class="tag" data-i18n="tPeds">Pediatrics</span>
+        <span class="tag" data-i18n="tDentalKids">Dental (children)</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag">HIV</span>
+        <span class="tag">WIC</span>
+        <span class="tag" data-tip-en="Federally Qualified Health Center — accepts all patients regardless of ability to pay, uses sliding-scale fees" data-tip-es="Centro de Salud Calificado Federalmente — atiende a todos sin importar su capacidad de pago" data-i18n="tFqhc">FQHC</span>
+      </div>
+    </div>
+    <div class="enroll-callout" data-i18n="enrollCallout">&#127919; They can help you get covered &mdash; ask about BadgerCare &amp; insurance enrollment</div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="sschcHours">Chavez &amp; Parkway: Mon&ndash;Sat + evenings &bull; Layton: Mon&ndash;Fri</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="allLocs">All locations</div><div class="call-number">(414) 672-1353</div></div>
+      <a href="tel:4146721353" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 4. OUTREACH CHC -->
+  <div class="card" data-tags="sick mental dental kids pregnancy hiv"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":830,"close":1630}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Outreach Community Health Centers</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://www.ochc-milw.org" target="_blank" rel="noopener">ochc-milw.org ↗</a>
+      <div class="card-address">Homeless: 711 W. Capitol Dr. &bull; Outpatient: 210 W. Capitol Dr. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tMentalWalkin">Mental health walk-in</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag">HIV/STI</span>
+        <span class="tag" data-i18n="tPharmacy">Pharmacy on-site</span>
+        <span class="tag" data-i18n="tHomeless">Homeless services</span>
+        <span class="tag" data-tip-en="Federally Qualified Health Center — accepts all patients regardless of ability to pay, uses sliding-scale fees" data-tip-es="Centro de Salud Calificado Federalmente — atiende a todos sin importar su capacidad de pago" data-i18n="tFqhc">FQHC</span>
+      </div>
+    </div>
+    <div class="enroll-callout" data-i18n="enrollCallout">&#127919; They can help you get covered &mdash; ask about BadgerCare &amp; insurance enrollment</div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="outreachHours">Mon&ndash;Fri &bull; Medical: 8:30am&ndash;4:30pm &bull; Mental health walk-in: 8:30am&ndash;2:30pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="homelessLine">Healthcare for Homeless</div><div class="call-number">(414) 374-2400</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="see-all-btn" onclick="togglePhones(this)" data-i18n="allLines">+ All lines</button>
+        <a href="tel:4143742400" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+      </div>
+    </div>
+    <div class="multi-phones">
+      <div class="phone-row"><span class="phone-purpose" data-i18n="outpatientBeh">Outpatient / behavioral health</span><a href="tel:4147276320" class="phone-link">(414) 727-6320</a></div>
+      <div class="phone-row"><span class="phone-purpose" data-i18n="pharmacy">Pharmacy</span><a href="tel:4149623750" class="phone-link">(414) 962-3750</a></div>
+      <div class="phone-row"><span class="phone-purpose" data-i18n="tollfree">Toll-free</span><a href="tel:18009521086" class="phone-link">(800) 952-1086</a></div>
+    </div>
+  </div>
+
+  <!-- 5. PROGRESSIVE CHC -->
+  <div class="card" data-tags="sick mental dental kids pregnancy hiv"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":900,"close":1900}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Progressive Community Health Centers</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://progressivechc.org" target="_blank" rel="noopener">progressivechc.org ↗</a>
+      <div class="card-address">12th St Urgent Care: 945 N. 12th St. &bull; Lisbon: 3522 W. Lisbon Ave. &bull; Hillside: 1452 N. 7th St.</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tUrgent">Urgent care</span>
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tWomens">Women's health</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag">HIV/STI</span>
+        <span class="tag" data-i18n="tPrenatal">Prenatal</span>
+        <span class="tag" data-tip-en="Federally Qualified Health Center — accepts all patients regardless of ability to pay, uses sliding-scale fees" data-tip-es="Centro de Salud Calificado Federalmente — atiende a todos sin importar su capacidad de pago" data-i18n="tFqhc">FQHC</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="progressiveHours">12th St: Mon&ndash;Fri 9am&ndash;7pm (urgent care) &bull; Lisbon: Mon&ndash;Thu 8am&ndash;6pm, Fri 8am&ndash;5pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="allLocs">All locations</div><div class="call-number">(414) 935-8000</div></div>
+      <a href="tel:4149358000" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 6. KEENAN -->
+  <div class="card" data-tags="sick hiv pregnancy kids saturday"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":830,"close":1830}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Keenan Sexual Health Clinic</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://city.milwaukee.gov/Health/Services-and-Programs/Sexual-Reproductive-Health/Keenan" target="_blank" rel="noopener">city.milwaukee.gov/keenan ↗</a>
+      <div class="card-address">3200 N. 36th St. &bull; Milwaukee (City Health Dept.)</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tStiTest">STI testing &amp; treatment</span>
+        <span class="tag" data-i18n="tHivTest">HIV testing</span>
+        <span class="tag" data-i18n="tRepro">Reproductive health</span>
+        <span class="tag">WIC</span>
+        <span class="tag">TB screening</span>
+        <span class="tag" data-i18n="tWalkin">Walk-in, no appointment</span>
+        <span class="tag" data-i18n="tAge12">Ages 12+</span>
+      </div>
+    </div>
+    <div class="enroll-callout" data-i18n="enrollCallout">&#127919; They can help you get covered &mdash; ask about BadgerCare &amp; insurance enrollment</div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="keenanHours">Mon&ndash;Fri (hours vary by service) &bull; Walk-in, first come first served</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 286-8840</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="see-all-btn" onclick="togglePhones(this)" data-i18n="specificLines">+ Specific lines</button>
+        <a href="tel:4142868840" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+      </div>
+    </div>
+    <div class="multi-phones">
+      <div class="phone-row"><span class="phone-purpose" data-i18n="chapLine">CHAP (insurance enrollment)</span><a href="tel:4142868620" class="phone-link">(414) 286-8620</a></div>
+      <div class="phone-row"><span class="phone-purpose">STI &amp; HIV testing</span><a href="tel:4142863631" class="phone-link">(414) 286-3631</a></div>
+      <div class="phone-row"><span class="phone-purpose">TB Prevention &amp; Care</span><a href="tel:4142868630" class="phone-link">(414) 286-8630</a></div>
+      <div class="phone-row"><span class="phone-purpose">WIC</span><a href="tel:4142868820" class="phone-link">(414) 286-8820</a></div>
+    </div>
+  </div>
+
+  <!-- 7. BESTD -->
+  <div class="card" data-tags="hiv sick"
+       data-hours='{"type":"simple","days":[1,2],"open":1800,"close":2000}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Brady East STD Clinic (BESTD)</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://www.bestd.org" target="_blank" rel="noopener">bestd.org ↗</a>
+      <div class="card-address">1240 E. Brady St. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tStdTest">STD testing &amp; treatment</span>
+        <span class="tag" data-i18n="tHivCounsel">HIV testing &amp; counseling</span>
+        <span class="tag" data-i18n="tLgbtq">LGBTQ+ friendly</span>
+        <span class="tag" data-i18n="tAge14">Ages 14+</span>
+        <span class="tag" data-i18n="tEveningOnly">Walk-in evenings only</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="bestdHours">Monday &amp; Tuesday evenings ONLY: 6pm&ndash;8pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 272-2144</div></div>
+      <a href="tel:4142722144" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 8. VIVENT -->
+  <div class="card" data-tags="hiv mental sick"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":800,"close":1700}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Vivent Health (formerly ARCW)</div><div class="cost-badge sliding" data-i18n="anyInsurance">Any insurance or none</div></div>
+      <a class="clinic-link" href="https://viventhealth.org" target="_blank" rel="noopener">viventhealth.org ↗</a>
+      <div class="card-address">1311 N. 6th St. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tHivCare">HIV medical care</span>
+        <span class="tag" data-i18n="tPrEP">HIV prevention (PrEP/PEP)</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tPharmacy">Pharmacy</span>
+        <span class="tag" data-i18n="tHarmReduc">Harm reduction</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="viventHours">Mon&ndash;Fri &bull; Appointment recommended</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 273-1991</div></div>
+      <a href="tel:4142731991" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 9. MHSI -->
+  <div class="card" data-tags="sick mental dental kids pregnancy hiv"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":730,"close":1930}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Milwaukee Health Services (MLK &amp; Isaac Coggs)</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://mhsi.org" target="_blank" rel="noopener">mhsi.org ↗</a>
+      <div class="card-address">MLK Heritage: 2555 N. Martin Luther King Dr. &bull; Isaac Coggs: 8200 W. Silver Spring Dr.</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tPeds">Pediatrics</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag">HIV/STI</span>
+        <span class="tag" data-i18n="tPodiatry">Podiatry</span>
+        <span class="tag" data-i18n="tPharmacy">Pharmacy</span>
+        <span class="tag" data-tip-en="Federally Qualified Health Center — accepts all patients regardless of ability to pay, uses sliding-scale fees" data-tip-es="Centro de Salud Calificado Federalmente — atiende a todos sin importar su capacidad de pago" data-i18n="tFqhc">FQHC</span>
+      </div>
+    </div>
+    <div class="enroll-callout" data-i18n="enrollCallout">&#127919; They can help you get covered &mdash; ask about BadgerCare &amp; insurance enrollment</div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="mhsiHours">MLK: Mon&ndash;Fri 7:30am&ndash;7:30pm &bull; Coggs: Mon 7:30am&ndash;7:30pm, Tue&ndash;Fri 7:30am&ndash;5pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label">MLK Heritage Center</div><div class="call-number">(414) 372-8080</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="see-all-btn" onclick="togglePhones(this)" data-i18n="isaacLine">+ Isaac Coggs line</button>
+        <a href="tel:4143728080" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+      </div>
+    </div>
+    <div class="multi-phones">
+      <div class="phone-row"><span class="phone-purpose">Isaac Coggs Heritage Center</span><a href="tel:4147603900" class="phone-link">(414) 760-3900</a></div>
+    </div>
+  </div>
+
+  <!-- 10. ANGEL OF HOPE -->
+  <div class="card" data-tags="sick mental dental kids pregnancy"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":830,"close":1600}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Ascension Angel of Hope Clinic</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://healthcare.ascension.org/locations/wisconsin/wiwhe/milwaukee-ascension-angel-of-hope-clinic" target="_blank" rel="noopener">ascension.org ↗</a>
+      <div class="card-address">209 W. Orchard St. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tPreventive">Preventive care</span>
+        <span class="tag" data-i18n="tDiabetes">Diabetes screening</span>
+        <span class="tag" data-i18n="tImmunize">Immunizations</span>
+        <span class="tag" data-i18n="tWomens">Women's health</span>
+        <span class="tag" data-i18n="tAge6m">Ages 6 months+</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="angelHours">Mon&ndash;Thu 8:30am&ndash;4pm &bull; Fri 8:30am&ndash;noon</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 647-7466</div></div>
+      <a href="tel:4146477466" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 11. ST. BEN'S -->
+  <div class="card" data-tags="sick mental kids"
+       data-hours='{"type":"simple","days":[1,2,4],"open":800,"close":1600}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Ascension St. Ben's Clinic</div><div class="cost-badge sliding" data-i18n="slidingFree">Sliding scale / Free</div></div>
+      <a class="clinic-link" href="https://healthcare.ascension.org/locations/wisconsin/wimil/milwaukee-ascension-st-bens-clinic" target="_blank" rel="noopener">ascension.org ↗</a>
+      <div class="card-address">1004 N. 10th St. &bull; Milwaukee (near downtown)</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tHomelessAdults">Homeless &amp; housing-unstable adults</span>
+        <span class="tag" data-i18n="tPreventive">Preventive care</span>
+        <span class="tag" data-i18n="tSocialWork">Social work services</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="stbensHours">Mon, Tue, Thu 8am&ndash;4pm &bull; Wed by appointment &bull; Fri&ndash;Sun closed</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 765-0606</div></div>
+      <a href="tel:4147650606" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 12. MCHC -->
+  <div class="card" data-tags="sick mental dental kids pregnancy saturday"
+       data-hours='{"type":"simple","days":[1,2,3,4,5,6],"open":900,"close":1500}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Muslim Community &amp; Health Center (MCHC)</div><div class="cost-badge low" data-i18n="flatFee">$25 flat fee</div></div>
+      <a class="clinic-link" href="https://mchcwi.org" target="_blank" rel="noopener">mchcwi.org ↗</a>
+      <div class="card-address">803 W. Layton Ave. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tUrgent">Urgent care</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tWomens">Women's health</span>
+        <span class="tag" data-i18n="tAllReligions">All ages &amp; religions</span>
+        <span class="tag" data-i18n="t14Lang">14+ languages spoken</span>
+        <span class="tag" data-i18n="tWalkin">Walk-ins welcome</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="mchcHours">Mon 9am&ndash;4pm &bull; Tue&ndash;Thu 9am&ndash;5pm &bull; Fri&ndash;Sat 9am&ndash;3pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 939-4411</div></div>
+      <a href="tel:4149394411" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 13. IGNACE -->
+  <div class="card" data-tags="sick mental dental kids pregnancy vision"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":800,"close":1900}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Gerald L. Ignace Indian Health Center</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://gliihc.net" target="_blank" rel="noopener">gliihc.net ↗</a>
+      <div class="card-address">930 W. Historic Mitchell St. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tPreventive">Preventive care</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tPharmacy">Pharmacy</span>
+        <span class="tag" data-i18n="tPt">Physical therapy</span>
+        <span class="tag" data-i18n="tNativeAll">Open to all &mdash; Native American focus</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="ignaceHours">Mon &amp; Wed 8am&ndash;5pm &bull; Tue &amp; Thu 8am&ndash;7pm &bull; Fri 8am&ndash;noon</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 383-9526</div></div>
+      <a href="tel:4143839526" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 14. CITY ON A HILL -->
+  <div class="card" data-tags="sick mental dental vision saturday kids"
+       data-hours='{"type":"simple","days":[6],"open":1200,"close":1400}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">City on a Hill Free Clinic</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://cityonahillmke.org" target="_blank" rel="noopener">cityonahillmke.org ↗</a>
+      <div class="card-address">2224 W. Kilbourn Ave. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tScreenings">Health screenings</span>
+        <span class="tag" data-i18n="tDentalAppt">Dental (by appt)</span>
+        <span class="tag" data-i18n="tVisionWed">Vision (3rd Wed)</span>
+        <span class="tag" data-i18n="tFootCare">Foot care</span>
+        <span class="tag" data-i18n="tImmunize">Immunizations</span>
+        <span class="tag" data-i18n="tAge6">Ages 6+</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="cityHillHours">2nd Saturday of each month: 12pm&ndash;2pm &bull; Dental &amp; vision: call for appts</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 931-6670</div></div>
+      <a href="tel:4149316670" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 15. HOLTON STREET -->
+  <div class="card" data-tags="hiv sick"
+       data-hours='{"type":"simple","days":[1,2,4],"open":830,"close":1630}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Holton Street Clinic</div><div class="cost-badge low" data-i18n="zeroToForty">$0&ndash;$40</div></div>
+      <a class="clinic-link" href="http://www.holtonstreetclinic.org" target="_blank" rel="noopener">holtonstreetclinic.org ↗</a>
+      <div class="card-address">3251 N. Holton St. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tStiTest">STI testing &amp; treatment</span>
+        <span class="tag">HIV</span>
+        <span class="tag" data-i18n="tConfidential">Confidential</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="holtonHours">Mon, Tue, Thu 8:30am&ndash;4:30pm &bull; Wed 8:30am&ndash;3pm &bull; Fri&ndash;Sat: call</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="mainNumber">Main number</div><div class="call-number">(414) 264-8800</div></div>
+      <a href="tel:4142648800" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 16. SATURDAY CLINIC MCW -->
+  <div class="card" data-tags="sick kids saturday mental"
+       data-hours='{"type":"simple","days":[6],"open":800,"close":1300}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Saturday Clinic for the Uninsured (MCW)</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://www.mcw.edu/departments/family-community-medicine/saturday-clinic" target="_blank" rel="noopener">mcw.edu ↗</a>
+      <div class="card-address">1121 E. North Ave. &bull; Milwaukee (Ascension Columbia St. Mary's)</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tChronicDisease">Chronic disease management</span>
+        <span class="tag" data-i18n="tFreeRx">Free prescriptions</span>
+        <span class="tag" data-i18n="tFreeLabs">Free lab work</span>
+        <span class="tag" data-tip-en="You must be uninsured to use this clinic" data-tip-es="Debe estar sin seguro para usar esta clínica" data-i18n="tUninsured">Uninsured only</span>
+        <span class="tag" data-i18n="tAdultsOnly">Ages 18+ only</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="satClinicHours">Saturdays only &bull; Appointment required &bull; Telehealth weekdays also</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="clinicLine">Clinic line</div><div class="call-number">(414) 588-2865</div></div>
+      <a href="tel:4145882865" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 17. MARQUETTE PT -->
+  <div class="card" data-tags="pt sick"
+       data-hours='{"type":"simple","days":[1,2,3,4],"open":1700,"close":2000}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Marquette ComMUnity Physical Therapy Clinic</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://www.marquette.edu/physical-therapy-clinic/community.php" target="_blank" rel="noopener">marquette.edu ↗</a>
+      <div class="card-address">604 N. 16th St., Room 215 &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPtOnly">Physical therapy ONLY</span>
+        <span class="tag" data-tip-en="You must be uninsured or underinsured to use this clinic" data-tip-es="Debe estar sin seguro o con seguro insuficiente" data-i18n="tUnderinsured">Uninsured &amp; underinsured</span>
+        <span class="tag" data-i18n="tEvenings">Evening hours</span>
+        <span class="tag" data-i18n="tAllAges">All ages</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="marquetteHours">Mon&ndash;Thu evenings approx. 5pm&ndash;8pm</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="clinicLine">Clinic number</div><div class="call-number">(414) 288-1400</div></div>
+      <a href="tel:4142881400" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 18. ST. ANN -->
+  <div class="card" data-tags="sick mental dental kids pregnancy pt"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":700,"close":1700}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">St. Ann Center for Intergenerational Care</div><div class="cost-badge sliding" data-i18n="slidingIns">Sliding scale / Insurance</div></div>
+      <a class="clinic-link" href="https://stanncenter.org" target="_blank" rel="noopener">stanncenter.org ↗</a>
+      <div class="card-address">Stein: 2801 E. Morgan Ave. &bull; Bucyrus: 2450 W. North Ave. &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tPrimary">Primary care</span>
+        <span class="tag" data-i18n="tDental">Dental</span>
+        <span class="tag" data-i18n="tMental">Mental health</span>
+        <span class="tag" data-i18n="tPt">Physical therapy</span>
+        <span class="tag" data-i18n="tDementia">Dementia care</span>
+        <span class="tag" data-i18n="tWiOnly">WI residents only</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot"></div><span data-i18n="stannHours">Mon&ndash;Fri 7am&ndash;5pm &bull; Bucyrus medical: Mon, Wed, Thu only</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="steinCampus">Stein Campus</div><div class="call-number">(414) 977-5000</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="see-all-btn" onclick="togglePhones(this)" data-i18n="bucyrusCampus">+ Bucyrus Campus</button>
+        <a href="tel:4149775000" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+      </div>
+    </div>
+    <div class="multi-phones">
+      <div class="phone-row"><span class="phone-purpose" data-i18n="bucyrusCampusFull">Bucyrus Campus (Park West)</span><a href="tel:4142102450" class="phone-link">(414) 210-2450</a></div>
+    </div>
+  </div>
+
+  <!-- 19. PLANNED PARENTHOOD -->
+  <div class="card" data-tags="sick pregnancy hiv saturday"
+       data-hours='{"type":"simple","days":[1,2,3,4,5,6],"open":800,"close":1700}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Planned Parenthood &mdash; Wisconsin</div><div class="cost-badge sliding" data-i18n="sliding">Sliding scale</div></div>
+      <a class="clinic-link" href="https://www.plannedparenthood.org/planned-parenthood-wisconsin" target="_blank" rel="noopener">plannedparenthood.org ↗</a>
+      <div class="card-address">Multiple Milwaukee-area locations &bull; Same-day/next-day often available</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tRepro">Reproductive health</span>
+        <span class="tag" data-i18n="tContraception">Contraception</span>
+        <span class="tag" data-i18n="tStiTest">STI testing</span>
+        <span class="tag" data-i18n="tPregServices">Pregnancy services</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="ppHours">Mon&ndash;Sat (hours vary) &bull; Same-day appointments often available</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="wiLine">Wisconsin line</div><div class="call-number">(800) 230-7526</div></div>
+      <a href="tel:8002307526" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 20. SOJOURNER -->
+  <div class="card" data-tags="mental kids"
+       data-hours='{"type":"always"}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">Sojourner Family Peace Center</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://www.sojournertruth.org" target="_blank" rel="noopener">sojournertruth.org ↗</a>
+      <div class="card-address">619 W. Walnut St. &bull; Downtown Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tDomesticViolence">Domestic violence</span>
+        <span class="tag" data-i18n="tCrisisShelter">Crisis shelter</span>
+        <span class="tag" data-i18n="tCounseling">Counseling</span>
+        <span class="tag" data-i18n="tLegalAdvocacy">Legal advocacy</span>
+        <span class="tag" data-i18n="tKidsServices">Children's services</span>
+        <span class="tag" data-i18n="t247Crisis">24/7 crisis line</span>
+        <span class="tag" data-i18n="tConfidential">Confidential</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="sojournerHours">24/7 crisis line &bull; Confidential</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="crisis247">24/7 Crisis line</div><div class="call-number">(414) 933-2722</div></div>
+      <a href="tel:4149332722" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 21. CHAP -->
+  <div class="card" data-tags="sick mental dental kids saturday pregnancy vision hiv pt"
+       data-hours='{"type":"simple","days":[1,2,3,4,5],"open":800,"close":1630}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">CHAP &mdash; Community Healthcare Access Program</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://city.milwaukee.gov/Health/Services-and-Programs/CHAP" target="_blank" rel="noopener">city.milwaukee.gov/CHAP ↗</a>
+      <div class="card-address" data-i18n="chapAddress">At Keenan Clinic, Northwest Health Center &amp; Southside Health Center &bull; Milwaukee</div>
+      <div class="tags">
+        <span class="tag" data-tip-en="Free help enrolling in BadgerCare (Medicaid), Marketplace insurance plans, FoodShare, WIC, and more" data-tip-es="Ayuda gratuita para inscribirse en BadgerCare, planes del Mercado, FoodShare, WIC y más" data-i18n="tInsuranceHelp">Insurance enrollment help</span>
+        <span class="tag" data-tip-en="BadgerCare is Wisconsin's free or low-cost health insurance program for low-income residents" data-tip-es="BadgerCare es el programa de seguro médico gratuito o de bajo costo de Wisconsin para residentes de bajos ingresos" data-i18n="tBadgercare">BadgerCare / Medicaid</span>
+        <span class="tag" data-i18n="tMarketplace">Marketplace plans</span>
+        <span class="tag">FoodShare &amp; WIC</span>
+        <span class="tag" data-i18n="tConfidential">Confidential</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="chapHours">Mon&ndash;Fri at City Health Dept locations &bull; Free, no appointment needed</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="chapDirect">CHAP direct line</div><div class="call-number">(414) 286-8620</div></div>
+      <a href="tel:4142868620" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <!-- 22. 211 -->
+  <div class="card" data-tags="sick mental dental kids saturday pregnancy vision hiv pt"
+       data-hours='{"type":"always"}'>
+    <div class="card-top">
+      <div class="card-header"><div class="org-name">211 Wisconsin &mdash; Find Any Resource, Anytime</div><div class="cost-badge" data-i18n="free">Free</div></div>
+      <a class="clinic-link" href="https://211wisconsin.communityos.org" target="_blank" rel="noopener">211wisconsin.org ↗</a>
+      <div class="card-address" data-i18n="twoEleven">Available statewide &bull; Phone, text, or online &bull; 24/7</div>
+      <div class="tags">
+        <span class="tag" data-i18n="tNavigator">Navigator service</span>
+        <span class="tag" data-i18n="tAnyResource">Find any care resource</span>
+        <span class="tag" data-i18n="tAnyLang">Any language</span>
+        <span class="tag" data-i18n="t247">24 hours &bull; 7 days</span>
+        <span class="tag" data-i18n="tConfidential">Confidential</span>
+      </div>
+    </div>
+    <div class="hours-row"><div class="hours-dot open"></div><span data-i18n="twoElevenHours">24 hours &bull; 7 days &bull; Free call &bull; Not sure where to start? Call this first</span><span class="status-badge"></span></div>
+    <div class="call-section">
+      <div><div class="call-label" data-i18n="justDial">Just dial</div><div class="call-number">211</div></div>
+      <a href="tel:211" class="call-btn"><svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill="currentColor"/></svg><span data-i18n="callNow">Call now</span></a>
+    </div>
+  </div>
+
+  <div class="no-results" id="no-results">
+    <h3 data-i18n="noResultsH">No exact match</h3>
+    <p data-i18n="noResultsP">Try "Show all" or call <strong>211</strong> &mdash; they can find anything in Milwaukee, any time of day.</p>
+  </div>
+</div>
+
+<div class="footer">
+  <strong data-i18n="footerStrong">Built for Milwaukee's uninsured community.</strong><br>
+  <span data-i18n="footerText">Hours and services can change &mdash; always call ahead. If you're not sure where to start, dial <strong>211</strong> any time, day or night.</span><br><br>
+  Source: National Primary Care Resources Project (Akshay Saluja, 2023) &middot; Verified June 2026
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// TRANSLATIONS
+// ═══════════════════════════════════════════════
+const T = {
+  en: {
+    eyebrow: 'Milwaukee · Free & Low-Cost Care',
+    h1a: 'Need care?', h1b: "Can't pay?", h1c: 'You have options.',
+    sub: "Every clinic here serves patients who are uninsured or can't afford care. No runaround.",
+    filterLabel: 'What do you need?',
+    fAll: 'Show all', fSick: "I'm sick right now", fMental: 'Mental health',
+    fDental: 'Dental', fPreg: 'Pregnancy', fKids: 'My child needs care',
+    fVision: 'Vision / Eye care', fHiv: 'HIV / Sexual health',
+    fPt: 'Physical therapy', fSat: 'Open Saturdays',
+    countLabel: 'clinics & resources in Milwaukee',
+    callNow: 'Call now',
+    free: 'Free', sliding: 'Sliding scale', slidingFree: 'Sliding scale / Free',
+    slidingIns: 'Sliding scale / Insurance', anyInsurance: 'Any insurance or none',
+    flatFee: '$25 flat fee', zeroToForty: '$0–$40',
+    mainNumber: 'Main number', allLoc: '+ All locations', allLines: '+ All lines',
+    allLocs: 'All locations', specificLines: '+ Specific lines',
+    isaacLine: '+ Isaac Coggs line', bucyrusCampus: '+ Bucyrus Campus',
+    bucyrusCampusFull: 'Bucyrus Campus (Park West)',
+    crossLutheran: 'Cross Lutheran', eastbrookAppt: 'Eastbrook (appointments)',
+    travelersRest: "Traveler's Rest", homelessLine: 'Healthcare for Homeless',
+    outpatientBeh: 'Outpatient / behavioral health', pharmacy: 'Pharmacy',
+    tollfree: 'Toll-free', chapLine: 'CHAP (insurance enrollment)',
+    wiLine: 'Wisconsin line', clinicLine: 'Clinic line', clinicNumber: 'Clinic number',
+    steinCampus: 'Stein Campus', crisis247: '24/7 Crisis line', chapDirect: 'CHAP direct line',
+    justDial: 'Just dial',
+    enrollCallout: '🎯 They can help you get covered — ask about BadgerCare & insurance enrollment',
+    tPrimary: 'Primary care', tMental: 'Mental health', tDental: 'Dental',
+    tVision: 'Vision', tMeds: 'Medications', tAges1865: 'Ages 18–65',
+    tUninsured: 'Uninsured only', tLargest: 'Largest free clinic in WI',
+    tUrgent: 'Urgent care', tPreventive: 'Preventive care', tSpecialty: 'Specialty care',
+    tFqhc: 'FQHC', tPrenatal: 'Prenatal', tPeds: 'Pediatrics', tDentalKids: 'Dental (children)',
+    tMentalWalkin: 'Mental health walk-in', tPharmacy: 'Pharmacy on-site', tHomeless: 'Homeless services',
+    tWomens: "Women's health", tPodiatry: 'Podiatry', tStiTest: 'STI testing & treatment',
+    tHivTest: 'HIV testing', tRepro: 'Reproductive health', tWalkin: 'Walk-in, no appointment',
+    tAge12: 'Ages 12+', tStdTest: 'STD testing & treatment', tHivCounsel: 'HIV testing & counseling',
+    tLgbtq: 'LGBTQ+ friendly', tAge14: 'Ages 14+', tEveningOnly: 'Walk-in evenings only',
+    tHivCare: 'HIV medical care', tPrEP: 'HIV prevention (PrEP/PEP)', tHarmReduc: 'Harm reduction',
+    tDiabetes: 'Diabetes screening', tImmunize: 'Immunizations', tAge6m: 'Ages 6 months+',
+    tHomelessAdults: 'Homeless & housing-unstable adults', tSocialWork: 'Social work services',
+    tAllReligions: 'All ages & religions', t14Lang: '14+ languages spoken',
+    tNativeAll: 'Open to all — Native American focus', tScreenings: 'Health screenings',
+    tDentalAppt: 'Dental (by appt)', tVisionWed: 'Vision (3rd Wed)', tFootCare: 'Foot care',
+    tAge6: 'Ages 6+', tConfidential: 'Confidential', tChronicDisease: 'Chronic disease management',
+    tFreeRx: 'Free prescriptions', tFreeLabs: 'Free lab work', tAdultsOnly: 'Ages 18+ only',
+    tPtOnly: 'Physical therapy ONLY', tUnderinsured: 'Uninsured & underinsured', tEvenings: 'Evening hours',
+    tAllAges: 'All ages', tDementia: 'Dementia care', tWiOnly: 'WI residents only',
+    tPt: 'Physical therapy', tContraception: 'Contraception', tPregServices: 'Pregnancy services',
+    tDomesticViolence: 'Domestic violence', tCrisisShelter: 'Crisis shelter',
+    tCounseling: 'Counseling', tLegalAdvocacy: 'Legal advocacy', tKidsServices: "Children's services",
+    t247Crisis: '24/7 crisis line', tInsuranceHelp: 'Insurance enrollment help',
+    tBadgercare: 'BadgerCare / Medicaid', tMarketplace: 'Marketplace plans',
+    tNavigator: 'Navigator service', tAnyResource: 'Find any care resource',
+    tAnyLang: 'Any language', t247: '24 hours · 7 days',
+    breadHours: 'Mon–Fri various · Eastbrook: 3rd Saturday 9am–noon · Walk-ins for established patients',
+    auroraHours: 'Mon–Fri 8am–5pm · Same-day & next-day appointments',
+    sschcHours: 'Chavez & Parkway: Mon–Sat + evenings · Layton: Mon–Fri',
+    outreachHours: 'Mon–Fri · Medical: 8:30am–4:30pm · Mental health walk-in: 8:30am–2:30pm',
+    progressiveHours: '12th St: Mon–Fri 9am–7pm · Lisbon: Mon–Thu 8am–6pm, Fri 8am–5pm',
+    keenanHours: 'Mon–Fri (hours vary by service) · Walk-in, first come first served',
+    bestdHours: 'Monday & Tuesday evenings ONLY: 6pm–8pm',
+    viventHours: 'Mon–Fri · Appointment recommended',
+    mhsiHours: 'MLK: Mon–Fri 7:30am–7:30pm · Coggs: Mon 7:30am–7:30pm, Tue–Fri 7:30am–5pm',
+    angelHours: 'Mon–Thu 8:30am–4pm · Fri 8:30am–noon',
+    stbensHours: 'Mon, Tue, Thu 8am–4pm · Wed by appointment · Fri–Sun closed',
+    mchcHours: 'Mon 9am–4pm · Tue–Thu 9am–5pm · Fri–Sat 9am–3pm',
+    ignaceHours: 'Mon & Wed 8am–5pm · Tue & Thu 8am–7pm · Fri 8am–noon',
+    cityHillHours: '2nd Saturday of each month: 12pm–2pm · Dental & vision: call for appts',
+    holtonHours: 'Mon, Tue, Thu 8:30am–4:30pm · Wed 8:30am–3pm · Fri–Sat: call',
+    satClinicHours: 'Saturdays only · Appointment required · Telehealth weekdays also',
+    marquetteHours: 'Mon–Thu evenings approx. 5pm–8pm',
+    stannHours: 'Mon–Fri 7am–5pm · Bucyrus medical: Mon, Wed, Thu only',
+    ppHours: 'Mon–Sat (hours vary) · Same-day appointments often available',
+    sojournerHours: '24/7 crisis line · Confidential',
+    chapHours: 'Mon–Fri at City Health Dept locations · Free, no appointment needed',
+    twoElevenHours: '24 hours · 7 days · Free call · Not sure where to start? Call this first',
+    chapAddress: 'At Keenan Clinic, Northwest Health Center & Southside Health Center · Milwaukee',
+    twoEleven: 'Available statewide · Phone, text, or online · 24/7',
+    noResultsH: 'No exact match',
+    noResultsP: 'Try "Show all" or call 211 — they can find anything in Milwaukee, any time of day.',
+    footerStrong: "Built for Milwaukee's uninsured community.",
+    footerText: 'Hours and services can change — always call ahead. If you\'re not sure where to start, dial 211 any time, day or night.',
+    openNow: 'Open now', closedNow: 'Closed',
+    tipOpen: 'Open right now', tipClosed: 'Currently closed'
+  },
+  es: {
+    eyebrow: 'Milwaukee · Atención Gratuita y de Bajo Costo',
+    h1a: '¿Necesita atención?', h1b: '¿No puede pagar?', h1c: 'Tiene opciones.',
+    sub: 'Cada clínica aquí atiende a pacientes sin seguro o que no pueden pagar. Sin complicaciones.',
+    filterLabel: '¿Qué necesita?',
+    fAll: 'Mostrar todo', fSick: 'Estoy enfermo ahora', fMental: 'Salud mental',
+    fDental: 'Dental', fPreg: 'Embarazo', fKids: 'Mi hijo necesita atención',
+    fVision: 'Visión / Ojos', fHiv: 'VIH / Salud sexual',
+    fPt: 'Fisioterapia', fSat: 'Abierto los sábados',
+    countLabel: 'clínicas y recursos en Milwaukee',
+    callNow: 'Llamar ahora',
+    free: 'Gratis', sliding: 'Escala móvil', slidingFree: 'Escala móvil / Gratis',
+    slidingIns: 'Escala móvil / Seguro', anyInsurance: 'Cualquier seguro o sin seguro',
+    flatFee: 'Cuota fija $25', zeroToForty: '$0–$40',
+    mainNumber: 'Número principal', allLoc: '+ Todas las ubicaciones', allLines: '+ Todas las líneas',
+    allLocs: 'Todas las ubicaciones', specificLines: '+ Líneas específicas',
+    isaacLine: '+ Línea Isaac Coggs', bucyrusCampus: '+ Campus Bucyrus',
+    bucyrusCampusFull: 'Campus Bucyrus (Park West)',
+    crossLutheran: 'Cross Lutheran', eastbrookAppt: 'Eastbrook (citas)',
+    travelersRest: "Traveler's Rest", homelessLine: 'Atención para personas sin hogar',
+    outpatientBeh: 'Ambulatorio / salud conductual', pharmacy: 'Farmacia',
+    tollfree: 'Número gratuito', chapLine: 'CHAP (inscripción de seguro)',
+    wiLine: 'Línea de Wisconsin', clinicLine: 'Línea de la clínica', clinicNumber: 'Número de la clínica',
+    steinCampus: 'Campus Stein', crisis247: 'Línea de crisis 24/7', chapDirect: 'Línea directa CHAP',
+    justDial: 'Solo marque',
+    enrollCallout: '🎯 Pueden ayudarle a obtener seguro — pregunte sobre BadgerCare e inscripción',
+    tPrimary: 'Atención primaria', tMental: 'Salud mental', tDental: 'Dental',
+    tVision: 'Visión', tMeds: 'Medicamentos', tAges1865: 'Edades 18–65',
+    tUninsured: 'Solo sin seguro', tLargest: 'Clínica gratuita más grande de WI',
+    tUrgent: 'Atención urgente', tPreventive: 'Atención preventiva', tSpecialty: 'Atención especializada',
+    tFqhc: 'CSQF', tPrenatal: 'Prenatal', tPeds: 'Pediatría', tDentalKids: 'Dental (niños)',
+    tMentalWalkin: 'Salud mental sin cita', tPharmacy: 'Farmacia en el lugar', tHomeless: 'Servicios para personas sin hogar',
+    tWomens: 'Salud femenina', tPodiatry: 'Podología', tStiTest: 'Prueba y tratamiento de ITS',
+    tHivTest: 'Prueba de VIH', tRepro: 'Salud reproductiva', tWalkin: 'Sin cita necesaria',
+    tAge12: 'Mayores de 12 años', tStdTest: 'Prueba y tratamiento de ETS', tHivCounsel: 'Prueba y consejería de VIH',
+    tLgbtq: 'Amigable LGBTQ+', tAge14: 'Mayores de 14 años', tEveningOnly: 'Solo noches, sin cita',
+    tHivCare: 'Atención médica VIH', tPrEP: 'Prevención VIH (PrEP/PEP)', tHarmReduc: 'Reducción de daños',
+    tDiabetes: 'Detección de diabetes', tImmunize: 'Vacunas', tAge6m: 'Mayores de 6 meses',
+    tHomelessAdults: 'Adultos sin hogar o vivienda inestable', tSocialWork: 'Trabajo social',
+    tAllReligions: 'Todas las edades y religiones', t14Lang: 'Más de 14 idiomas',
+    tNativeAll: 'Abierto a todos — enfoque indígena', tScreenings: 'Exámenes de salud',
+    tDentalAppt: 'Dental (con cita)', tVisionWed: 'Visión (3er miércoles)', tFootCare: 'Cuidado de pies',
+    tAge6: 'Mayores de 6 años', tConfidential: 'Confidencial', tChronicDisease: 'Manejo de enfermedades crónicas',
+    tFreeRx: 'Medicamentos gratis', tFreeLabs: 'Laboratorios gratis', tAdultsOnly: 'Solo mayores de 18 años',
+    tPtOnly: 'SOLO fisioterapia', tUnderinsured: 'Sin seguro o con seguro insuficiente', tEvenings: 'Horario nocturno',
+    tAllAges: 'Todas las edades', tDementia: 'Atención para demencia', tWiOnly: 'Solo residentes de WI',
+    tPt: 'Fisioterapia', tContraception: 'Anticoncepción', tPregServices: 'Servicios de embarazo',
+    tDomesticViolence: 'Violencia doméstica', tCrisisShelter: 'Refugio de crisis',
+    tCounseling: 'Consejería', tLegalAdvocacy: 'Defensa legal', tKidsServices: 'Servicios para niños',
+    t247Crisis: 'Línea de crisis 24/7', tInsuranceHelp: 'Ayuda para inscripción de seguro',
+    tBadgercare: 'BadgerCare / Medicaid', tMarketplace: 'Planes del Mercado',
+    tNavigator: 'Servicio de orientación', tAnyResource: 'Encuentre cualquier recurso',
+    tAnyLang: 'Cualquier idioma', t247: '24 horas · 7 días',
+    breadHours: 'Lun–Vie varios horarios · Eastbrook: 3er sábado 9am–mediodía · Sin cita para pacientes establecidos',
+    auroraHours: 'Lun–Vie 8am–5pm · Citas el mismo día y el día siguiente',
+    sschcHours: 'Chavez y Parkway: Lun–Sáb + tardes · Layton: Lun–Vie',
+    outreachHours: 'Lun–Vie · Médico: 8:30am–4:30pm · Salud mental sin cita: 8:30am–2:30pm',
+    progressiveHours: '12th St: Lun–Vie 9am–7pm · Lisbon: Lun–Jue 8am–6pm, Vie 8am–5pm',
+    keenanHours: 'Lun–Vie (horario varía por servicio) · Sin cita, orden de llegada',
+    bestdHours: 'Solo lunes y martes por la noche: 6pm–8pm',
+    viventHours: 'Lun–Vie · Se recomienda cita',
+    mhsiHours: 'MLK: Lun–Vie 7:30am–7:30pm · Coggs: Lun 7:30am–7:30pm, Mar–Vie 7:30am–5pm',
+    angelHours: 'Lun–Jue 8:30am–4pm · Vie 8:30am–mediodía',
+    stbensHours: 'Lun, Mar, Jue 8am–4pm · Mié solo con cita · Vie–Dom cerrado',
+    mchcHours: 'Lun 9am–4pm · Mar–Jue 9am–5pm · Vie–Sáb 9am–3pm',
+    ignaceHours: 'Lun y Mié 8am–5pm · Mar y Jue 8am–7pm · Vie 8am–mediodía',
+    cityHillHours: '2do sábado del mes: 12pm–2pm · Dental y visión: llame para cita',
+    holtonHours: 'Lun, Mar, Jue 8:30am–4:30pm · Mié 8:30am–3pm · Vie–Sáb: llame',
+    satClinicHours: 'Solo sábados · Se requiere cita · También telemedicina entre semana',
+    marquetteHours: 'Lun–Jue por las noches aprox. 5pm–8pm',
+    stannHours: 'Lun–Vie 7am–5pm · Clínica Bucyrus: Lun, Mié, Jue únicamente',
+    ppHours: 'Lun–Sáb (horario varía) · Citas el mismo día disponibles frecuentemente',
+    sojournerHours: 'Línea de crisis 24/7 · Confidencial',
+    chapHours: 'Lun–Vie en ubicaciones del Depto. de Salud · Gratis, sin cita',
+    twoElevenHours: '24 horas · 7 días · Llamada gratis · ¿No sabe por dónde empezar? Llame aquí primero',
+    chapAddress: 'En la Clínica Keenan, Centro de Salud Northwest y Centro de Salud Southside · Milwaukee',
+    twoEleven: 'Disponible en todo el estado · Teléfono, texto o en línea · 24/7',
+    noResultsH: 'Sin resultados exactos',
+    noResultsP: 'Pruebe "Mostrar todo" o llame al 211 — pueden encontrar cualquier recurso en Milwaukee.',
+    footerStrong: 'Creado para la comunidad sin seguro de Milwaukee.',
+    footerText: 'Los horarios y servicios pueden cambiar — siempre llame antes de ir. Si no sabe por dónde empezar, marque 211 en cualquier momento.',
+    openNow: 'Abierto ahora', closedNow: 'Cerrado',
+    tipOpen: 'Abierto en este momento', tipClosed: 'Actualmente cerrado'
+  }
+};
+
+// ═══════════════════════════════════════════════
+// LANG STATE
+// ═══════════════════════════════════════════════
+let currentLang = localStorage.getItem('mkeCareFinderLang') || 'en';
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('mkeCareFinderLang', lang);
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  document.getElementById('btn-es').classList.toggle('active', lang === 'es');
+  applyTranslations();
+  updateTooltips();
+}
+
+function applyTranslations() {
+  const t = T[currentLang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (t[key] !== undefined) el.innerHTML = t[key];
+  });
+  // update results count label
+  const rc = document.getElementById('results-count');
+  const num = document.querySelectorAll('.card:not(.hidden)').length;
+  const label = currentLang === 'es' ? 'clínicas y recursos en Milwaukee' : 'clinics & resources in Milwaukee';
+  rc.innerHTML = num + ' <span>' + label + '</span>';
+  // update footer strong
+  document.title = currentLang === 'es' ? 'Milwaukee Care Finder — Atención Médica Asequible' : 'Milwaukee Care Finder';
+}
+
+function updateTooltips() {
+  document.querySelectorAll('.tag[data-tip-en]').forEach(tag => {
+    const tip = currentLang === 'es' ? tag.dataset.tipEs : tag.dataset.tipEn;
+    tag.setAttribute('data-tip', tip || '');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// OPEN NOW LOGIC
+// ═══════════════════════════════════════════════
+function isOpenNow(hoursData) {
+  if (!hoursData) return null;
+  if (hoursData.type === 'always') return true;
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun,1=Mon,...6=Sat
+  const time = now.getHours() * 100 + now.getMinutes();
+  if (hoursData.type === 'simple') {
+    return hoursData.days.includes(day) && time >= hoursData.open && time < hoursData.close;
+  }
+  if (hoursData.type === 'multi') {
+    return hoursData.locs.some(loc => loc.days.includes(day) && time >= loc.open && time < loc.close);
+  }
+  return null;
+}
+
+function renderOpenStatus() {
+  document.querySelectorAll('.card').forEach(card => {
+    const raw = card.dataset.hours;
+    if (!raw) return;
+    let hoursData;
+    try { hoursData = JSON.parse(raw); } catch(e) { return; }
+    const open = isOpenNow(hoursData);
+    const badge = card.querySelector('.status-badge');
+    const dot = card.querySelector('.hours-dot');
+    if (!badge) return;
+    const t = T[currentLang];
+    if (open === true) {
+      badge.className = 'open-badge';
+      badge.textContent = t.openNow;
+      if (dot) dot.classList.add('open');
+    } else if (open === false) {
+      badge.className = 'closed-badge';
+      badge.textContent = t.closedNow;
+      if (dot) dot.classList.remove('open');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// FILTER LOGIC
+// ═══════════════════════════════════════════════
+const pills = document.querySelectorAll('.pill');
+const cards = document.querySelectorAll('.card');
+const countEl = document.getElementById('results-count');
+const noResults = document.getElementById('no-results');
+
+pills.forEach(pill => {
+  pill.addEventListener('click', () => {
+    pills.forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    const filter = pill.dataset.filter;
+    let visible = 0;
+    cards.forEach(card => {
+      const tags = card.dataset.tags || '';
+      if (filter === 'all' || tags.includes(filter)) {
+        card.classList.remove('hidden'); visible++;
+      } else { card.classList.add('hidden'); }
+    });
+    const t = T[currentLang];
+    const label = filter === 'all' ? t.countLabel : (currentLang === 'es' ? 'opciones en Milwaukee' : 'options in Milwaukee');
+    countEl.innerHTML = visible + ' <span>' + label + '</span>';
+    noResults.classList.toggle('visible', visible === 0);
+  });
+});
+
+function togglePhones(btn) {
+  const cs = btn.closest('.call-section');
+  const mp = cs.nextElementSibling;
+  if (mp && mp.classList.contains('multi-phones')) {
+    mp.classList.toggle('open');
+    if (!btn.dataset.orig) btn.dataset.orig = btn.textContent;
+    btn.textContent = mp.classList.contains('open') ? '− Hide' : btn.dataset.orig;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+setLang(currentLang);
+renderOpenStatus();
+setInterval(renderOpenStatus, 60000); // refresh every minute
+</script>
+</body>
+</html>
